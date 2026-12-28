@@ -118,6 +118,81 @@ docker compose down -v   # para tudo e apaga o banco (na próxima subida ele é 
 
 ---
 
+## Como executar no Kubernetes (kind)
+
+Além do Docker Desktop aberto, instale o [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) e o [kubectl](https://kubernetes.io/docs/tasks/tools/). Rode os comandos na raiz do projeto, com o `.env` já criado (passo 2 de [Como executar](#como-executar)).
+
+**1. Crie o cluster**
+
+```bash
+kind create cluster --name oficina
+```
+
+**2. Instale o metrics-server**
+
+O HPA depende dele para medir a CPU, e o kind não o traz instalado. A flag `--kubelet-insecure-tls` é necessária porque o kind usa certificados autoassinados.
+
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.2/components.yaml
+kubectl patch deployment metrics-server -n kube-system --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+```
+
+**3. Gere a imagem da API e carregue no cluster**
+
+```bash
+docker build -t oficina-api:local .
+kind load docker-image oficina-api:local --name oficina
+```
+
+**4. Crie o namespace e o Secret**
+
+```bash
+kubectl apply -f k8s/namespace.yml
+kubectl create secret generic api-secrets -n development --from-env-file=.env
+```
+
+**5. Suba a aplicação**
+
+```bash
+kubectl apply -R -f k8s/api
+kubectl rollout status deployment/api -n development --timeout=10m
+```
+
+**6. Acesse a API**
+
+```bash
+kubectl port-forward -n development svc/api-service 8080:8080
+```
+
+Com o comando rodando, abra **http://localhost:8080/swagger**. Se o `docker compose` estiver no ar, pare-o antes, porque ele usa a mesma porta.
+
+**O que é criado no namespace `development`**
+
+| Recurso | Função |
+|---|---|
+| Deployment `api` | API; espera o SQL Server ficar pronto antes de iniciar |
+| HPA `api-hpa` | De 1 a 3 réplicas da API, com alvo de 75% da CPU solicitada |
+| StatefulSet `sqlserver` | SQL Server, sempre com 1 réplica |
+| PVC `data-sqlserver-0` | Dados do banco |
+| PVC `api-keys` | Chaves do Data Protection, compartilhadas entre as réplicas da API |
+
+**Comandos úteis**
+
+```bash
+kubectl get pods,hpa,pvc -n development
+kubectl logs -n development deployment/api -f
+kubectl rollout restart deployment/api -n development   # depois de recarregar a imagem
+```
+
+**Para remover**
+
+```bash
+kubectl delete namespace development   # apaga a aplicação e os dados
+kind delete cluster --name oficina     # apaga o cluster inteiro
+```
+
+---
+
 ## Dados de exemplo
 
 Na primeira subida em Development, a API também cria dados para você testar sem cadastrar nada. Se o cliente `39053344705` já existir, nada é recriado.
@@ -350,6 +425,7 @@ docs/
   entrega/                  PDF de entrega e a fonte HTML
   postman/                  coleção com o fluxo completo e a suíte de testes
   enunciado/                enunciado do Tech Challenge
+k8s/                        manifests do Kubernetes para o ambiente local
 .github/                    workflows de CI/CD e Dependabot
 instructions/               convenções do grupo (arquitetura e padrão de desenvolvimento)
 ```
