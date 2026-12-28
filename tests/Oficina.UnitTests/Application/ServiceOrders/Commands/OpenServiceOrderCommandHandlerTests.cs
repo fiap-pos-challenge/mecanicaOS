@@ -34,7 +34,7 @@ public sealed class OpenServiceOrderCommandHandlerTests
     {
         _vehicle = Vehicle.Create(_customer.Id, VehicleTestData.LicensePlate(), "Fiat", "Uno", VehicleTestData.VehicleYear(), TimeProvider.System.GetUtcNow()).Value;
         _customers.GetByDocumentAsync(Document.Create(CustomerTestData.Cpf).Value, Arg.Any<CancellationToken>()).Returns(_customer);
-        _vehicles.GetByLicensePlate(_vehicle.LicensePlate, Arg.Any<CancellationToken>()).Returns(_vehicle);
+        _vehicles.GetByLicensePlateAsync(_vehicle.LicensePlate, Arg.Any<CancellationToken>()).Returns(_vehicle);
         _serviceOrders.NextNumberAsync(Arg.Any<CancellationToken>()).Returns(ServiceOrderNumber.Create(1001).Value);
         _queries.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => ServiceOrderTestData.Detail(call.Arg<Guid>()));
         _unitOfWork.CommitAsync(Arg.Any<CancellationToken>()).Returns(Result.Success());

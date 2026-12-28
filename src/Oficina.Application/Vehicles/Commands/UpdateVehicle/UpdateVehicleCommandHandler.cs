@@ -12,21 +12,21 @@ namespace Oficina.Application.Vehicles.Commands.UpdateVehicle;
 public sealed class UpdateVehicleCommandHandler(IVehicleRepository repository, IUnitOfWork unitOfWork, TimeProvider timeProvider)
     : IRequestHandler<UpdateVehicleCommand, Result<VehicleDto>>
 {
-    public async Task<Result<VehicleDto>> Handle(UpdateVehicleCommand request, CancellationToken cancellationToken)
+    public async Task<Result<VehicleDto>> Handle(UpdateVehicleCommand command, CancellationToken cancellationToken)
     {
-        var vehicle = await repository.GetByIdAsync(request.Id, cancellationToken);
+        var vehicle = await repository.GetByIdAsync(command.Id, cancellationToken);
         if (vehicle is null)
         {
             return VehicleErrors.NotFound;
         }
 
-        var year = VehicleYear.Create(request.Year);
+        var year = VehicleYear.Create(command.Year);
         if (year.Error is { } invalidYear)
         {
             return invalidYear;
         }
 
-        if (vehicle.ChangeDetails(request.Brand, request.Model, year.Value, timeProvider.GetUtcNow()).Error is { } invalidDetails)
+        if (vehicle.ChangeDetails(command.Brand, command.Model, year.Value, timeProvider.GetUtcNow()).Error is { } invalidDetails)
         {
             return invalidDetails;
         }

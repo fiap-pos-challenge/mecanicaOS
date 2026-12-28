@@ -38,7 +38,7 @@ public sealed class OpenServiceOrderCommandHandler(
             return CustomerErrors.NotFound;
         }
 
-        if (await vehicles.GetByLicensePlate(plate.Value, cancellationToken) is not { } vehicle)
+        if (await vehicles.GetByLicensePlateAsync(plate.Value, cancellationToken) is not { } vehicle)
         {
             return VehicleErrors.NotFound;
         }

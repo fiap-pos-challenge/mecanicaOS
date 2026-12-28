@@ -9,7 +9,9 @@ public interface IVehicleRepository
 
     Task<bool> AnyForCustomerAsync(Guid customerId, CancellationToken cancellationToken);
 
-    Task<Vehicle?> GetByLicensePlate(LicensePlate licensePlate, CancellationToken cancellationToken);
+    Task<Vehicle?> GetByLicensePlateAsync(LicensePlate licensePlate, CancellationToken cancellationToken);
+
+    Task<bool> LicensePlateExistsIncludingDeletedAsync(LicensePlate licensePlate, CancellationToken cancellationToken);
 
     void Add(Vehicle vehicle);
 

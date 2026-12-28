@@ -14,11 +14,13 @@ public sealed class VehicleRepository(OficinaDbContext context) : IVehicleReposi
     public Task<bool> AnyForCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
         context.Vehicles.AnyAsync(vehicle => vehicle.CustomerId == customerId, cancellationToken);
 
+    public Task<Vehicle?> GetByLicensePlateAsync(LicensePlate licensePlate, CancellationToken cancellationToken) =>
+        context.Vehicles.SingleOrDefaultAsync(vehicle => vehicle.LicensePlate == licensePlate, cancellationToken);
+
+    public Task<bool> LicensePlateExistsIncludingDeletedAsync(LicensePlate licensePlate, CancellationToken cancellationToken) =>
+        context.Vehicles.IgnoreQueryFilters().AnyAsync(vehicle => vehicle.LicensePlate == licensePlate, cancellationToken);
+
     public void Add(Vehicle vehicle) => context.Vehicles.Add(vehicle);
 
-    public Task<Vehicle?> GetByLicensePlate(LicensePlate licensePlate, CancellationToken cancellationToken) =>
-        context.Vehicles.IgnoreQueryFilters().SingleOrDefaultAsync(vehicle => vehicle.LicensePlate == licensePlate, cancellationToken);
-
-    public void Remove(Vehicle vehicle) =>
-        context.Vehicles.Remove(vehicle);
+    public void Remove(Vehicle vehicle) => context.Vehicles.Remove(vehicle);
 }

@@ -28,20 +28,25 @@ public sealed class CreateVehicleCommandValidatorTests
         Assert.Equal(failure.ErrorCode, VehicleErrors.InvalidYear.Code);
     }
 
-    [Fact]
-    public void Validate_EmptyBrand_ReturnsInvalidBrandError()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_MissingBrand_ReturnsInvalidBrandError(string? brand)
     {
-        var failure = Assert.Single(_validator.Validate(Command() with { Brand = string.Empty }).Errors);
-        Assert.Equal(failure.ErrorCode, VehicleErrors.InvalidBrand.Code);
+        var failure = Assert.Single(_validator.Validate(Command() with { Brand = brand! }).Errors);
+        Assert.Equal(VehicleErrors.InvalidBrand.Code, failure.ErrorCode);
     }
 
-    [Fact]
-    public void Validate_EmptyModel_ReturnsInvalidModelError()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_MissingModel_ReturnsInvalidModelError(string? model)
     {
-        var failure = Assert.Single(_validator.Validate(Command() with { Model = string.Empty }).Errors);
-        Assert.Equal(failure.ErrorCode, VehicleErrors.InvalidModel.Code);
+        var failure = Assert.Single(_validator.Validate(Command() with { Model = model! }).Errors);
+        Assert.Equal(VehicleErrors.InvalidModel.Code, failure.ErrorCode);
     }
-
 
     private static CreateVehicleCommand Command() =>
         new CreateVehicleCommand(Guid.NewGuid(),

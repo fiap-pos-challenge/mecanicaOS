@@ -1,8 +1,8 @@
 using MediatR;
 using Oficina.Application.Common.Pagination;
 using Oficina.Application.Vehicles.Dtos;
+using Oficina.Application.Vehicles.Mappers;
 using Oficina.Domain.Common.Results;
-using Oficina.Domain.Customers.ValueObjects;
 
 namespace Oficina.Application.Vehicles.Queries.ListVehicles;
 
@@ -10,18 +10,12 @@ public sealed class ListVehiclesQueryHandler(IVehicleQueries queries) : IRequest
 {
     public async Task<Result<PagedResult<VehicleDto>>> Handle(ListVehiclesQuery query, CancellationToken cancellationToken)
     {
-        LicensePlate? plate = null;
-        if (!string.IsNullOrWhiteSpace(query.Plate))
+        var plate = VehicleMapper.ToOptionalLicensePlate(query.Plate);
+        if (plate.Error is { } error)
         {
-            var result = LicensePlate.Create(query.Plate);
-            if (result.Error is { } error)
-            {
-                return error;
-            }
-
-            plate = result.Value;
+            return error;
         }
 
-        return await queries.ListAsync(new PageRequest(query.Page, query.PageSize), plate, cancellationToken);
+        return await queries.ListAsync(new PageRequest(query.Page, query.PageSize), plate.Value, cancellationToken);
     }
 }
