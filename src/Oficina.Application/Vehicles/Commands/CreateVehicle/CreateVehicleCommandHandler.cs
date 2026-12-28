@@ -18,38 +18,35 @@ public sealed class CreateVehicleCommandHandler(
 {
     public async Task<Result<VehicleDto>> Handle(CreateVehicleCommand command, CancellationToken cancellationToken)
     {
+        if (await customers.GetByIdAsync(command.CustomerId, cancellationToken) is null)
+        {
+            return CustomerErrors.NotFound;
+        }
 
-    if (await customers.GetByIdAsync(command.CustomerId, cancellationToken) is null)
-    {
-        return CustomerErrors.NotFound;
-    }
+        var licensePlate = LicensePlate.Create(command.Plate);
+        var year = VehicleYear.Create(command.Year);
+        if ((licensePlate.Error ?? year.Error) is { } invalidData)
+        {
+            return invalidData;
+        }
 
-    Result<LicensePlate> licensePlate = LicensePlate.Create(command.Plate);
-    Result<VehicleYear> vehicleYear =  VehicleYear.Create(command.Year);
+        if (await vehicles.LicensePlateExistsIncludingDeletedAsync(licensePlate.Value, cancellationToken))
+        {
+            return VehicleErrors.DuplicateLicensePlate;
+        }
 
-    if ((licensePlate.Error ?? vehicleYear.Error) is {} invalidData)
-    {
-        return invalidData;
-    }
+        var vehicle = Vehicle.Create(command.CustomerId, licensePlate.Value, command.Brand, command.Model, year.Value, timeProvider.GetUtcNow());
+        if (vehicle.Error is { } invalidVehicle)
+        {
+            return invalidVehicle;
+        }
 
-    if (await vehicles.GetByLicensePlate(licensePlate.Value, cancellationToken) is not null)
-    {
-        return VehicleErrors.DuplicatedLicensePlate;
-    }
+        vehicles.Add(vehicle.Value);
+        if ((await unitOfWork.CommitAsync(cancellationToken)).Error is { } commitError)
+        {
+            return commitError;
+        }
 
-    Result<Vehicle> vehicle = Vehicle.Create(command.CustomerId, licensePlate.Value, command.Brand, command.Model, vehicleYear.Value, timeProvider.GetUtcNow());
-
-    if (vehicle.Error is {} invalidVehicle)
-    {
-        return invalidVehicle;
-    }
-
-    vehicles.Add(vehicle.Value);
-    if ((await unitOfWork.CommitAsync(cancellationToken)).Error is { } commitError)
-    {
-        return commitError;
-    }
-
-    return vehicle.Value.ToDto();
+        return vehicle.Value.ToDto();
     }
 }

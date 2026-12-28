@@ -181,6 +181,21 @@ public sealed class ServiceOrderFlowApiTests(SqlServerFixture database) : ApiTes
     }
 
     [Fact]
+    public async Task Open_SoftDeletedVehicle_Returns404()
+    {
+        using var admin = await ClientAsync(Role.Admin);
+        await SaveCustomerWithVehicleAsync(Document, Plate);
+        var page = await SendAsync(admin, HttpMethod.Get, $"/api/admin/vehicles?plate={Plate}", HttpStatusCode.OK);
+        var vehicleId = Assert.Single(page.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid();
+        await SendAsync(admin, HttpMethod.Delete, $"/api/admin/vehicles/{vehicleId}", HttpStatusCode.NoContent);
+
+        await AssertProblemAsync(
+            await admin.PostAsJsonAsync("/api/admin/service-orders", new { customerDocument = Document, licensePlate = Plate, problemDescription = "Barulho ao frear" }, CancellationToken),
+            HttpStatusCode.NotFound,
+            "vehicle.notFound");
+    }
+
+    [Fact]
     public async Task Parts_CrudAndListingFilters_Work()
     {
         using var admin = await ClientAsync(Role.Admin);

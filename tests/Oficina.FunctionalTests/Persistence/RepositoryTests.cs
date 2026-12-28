@@ -1,4 +1,5 @@
 using Oficina.Domain.Common.ValueObjects;
+using Oficina.Domain.Customers.Entities;
 using Oficina.Domain.Customers.ValueObjects;
 using Oficina.Domain.Identity.Enums;
 using Oficina.FunctionalTests.Fixtures;
@@ -82,6 +83,35 @@ public sealed class RepositoryTests(SqlServerFixture database) : IAsyncLifetime
         var loaded = await new VehicleRepository(reader).GetByIdAsync(vehicle.Id, CancellationToken);
 
         Assert.Equal(vehicle.LicensePlate, loaded?.LicensePlate);
+    }
+
+    [Fact]
+    public async Task VehicleRepository_GetByLicensePlate_FindsOnlyNotDeleted()
+    {
+        var vehicle = await SaveVehicleWithOwnerAsync();
+        await using (var reader = database.CreateContext(TimeProvider.System))
+        {
+            var found = await new VehicleRepository(reader).GetByLicensePlateAsync(vehicle.LicensePlate, CancellationToken);
+            Assert.Equal(vehicle.Id, found?.Id);
+        }
+
+        await RemoveVehicleAsync(vehicle.Id);
+
+        await using var afterDelete = database.CreateContext(TimeProvider.System);
+        Assert.Null(await new VehicleRepository(afterDelete).GetByLicensePlateAsync(vehicle.LicensePlate, CancellationToken));
+    }
+
+    [Fact]
+    public async Task VehicleRepository_LicensePlateExistsIncludingDeleted_FindsDeletedVehicle()
+    {
+        var vehicle = await SaveVehicleWithOwnerAsync();
+        await RemoveVehicleAsync(vehicle.Id);
+
+        await using var reader = database.CreateContext(TimeProvider.System);
+        var repository = new VehicleRepository(reader);
+
+        Assert.True(await repository.LicensePlateExistsIncludingDeletedAsync(vehicle.LicensePlate, CancellationToken));
+        Assert.False(await repository.LicensePlateExistsIncludingDeletedAsync(LicensePlate.Create("ZZZ9999").Value, CancellationToken));
     }
 
     [Fact]
@@ -257,6 +287,28 @@ public sealed class RepositoryTests(SqlServerFixture database) : IAsyncLifetime
 
     private static async Task CommitAsync(OficinaDbContext context) =>
         Assert.True((await new UnitOfWork(context, new OutboxWriter()).CommitAsync(CancellationToken)).IsSuccess);
+
+    private async Task<Vehicle> SaveVehicleWithOwnerAsync()
+    {
+        var customer = TestData.Customer();
+        var vehicle = TestData.Vehicle(customer.Id);
+        await SaveAsync(context =>
+        {
+            context.Customers.Add(customer);
+            context.Vehicles.Add(vehicle);
+        });
+        return vehicle;
+    }
+
+    private async Task RemoveVehicleAsync(Guid id)
+    {
+        await using var context = database.CreateContext(TimeProvider.System);
+        var repository = new VehicleRepository(context);
+        var loaded = await repository.GetByIdAsync(id, CancellationToken);
+        Assert.NotNull(loaded);
+        repository.Remove(loaded);
+        await CommitAsync(context);
+    }
 
     private async Task SaveAsync(Action<OficinaDbContext> change)
     {

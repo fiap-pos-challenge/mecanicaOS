@@ -29,27 +29,25 @@ public sealed class CreateVehicleCommandHandlerTests
     [Fact]
     public async Task Handle_ValidCommand_AddsCommitsAndReturnsTheVehicle()
     {
-        var result = await _handler.Handle(Command() with{CustomerId = _customer.Id}, CancellationToken.None);
+        var result = await _handler.Handle(Command() with { CustomerId = _customer.Id }, CancellationToken.None);
         Assert.NotNull(result);
         Assert.True(result.IsSuccess);
         Assert.Equal(VehicleTestData.brand, result.Value.Brand);
         Assert.Equal(VehicleTestData.model, result.Value.Model);
         Assert.Equal(VehicleTestData.LicensePlate().Value, result.Value.LicensePlate);
         Assert.Equal(VehicleTestData.VehicleYear().Value, result.Value.Year);
-        _vehicles.Received(1).Add(Arg.Is<Vehicle>(vehicle=>vehicle.Id == result.Value.Id));
+        _vehicles.Received(1).Add(Arg.Is<Vehicle>(vehicle => vehicle.Id == result.Value.Id));
         await _unitOfWork.Received(1).CommitAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_VehicleAlreadyExistWithLicensePlate_ReturnsDuplicatedVehicle()
+    public async Task Handle_LicensePlateAlreadyExists_ReturnsDuplicateLicensePlate()
     {
+        _vehicles.LicensePlateExistsIncludingDeletedAsync(Arg.Any<LicensePlate>(), Arg.Any<CancellationToken>()).Returns(true);
 
-        _vehicles.GetByLicensePlate(Arg.Any<LicensePlate>(), Arg.Any<CancellationToken>())
-            .Returns(VehicleTestData.Vehicle());
+        var result = await _handler.Handle(Command() with { CustomerId = _customer.Id }, CancellationToken.None);
 
-        var result = await _handler.Handle(Command() with{CustomerId = _customer.Id}, CancellationToken.None);
-
-        Assert.Equal(VehicleErrors.DuplicatedLicensePlate, result.Error);
+        Assert.Equal(VehicleErrors.DuplicateLicensePlate, result.Error);
         _vehicles.DidNotReceive().Add(Arg.Any<Vehicle>());
         await _unitOfWork.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
     }
@@ -57,16 +55,16 @@ public sealed class CreateVehicleCommandHandlerTests
     [Fact]
     public async Task Handle_CustomerDoesNotExists_ReturnsCustomerDoesNotExists()
     {
-        var result = await _handler.Handle(Command() with{ CustomerId = Guid.CreateVersion7()}, CancellationToken.None);
-        Assert.Equal(CustomerErrors.NotFound,result.Error);
+        var result = await _handler.Handle(Command() with { CustomerId = Guid.CreateVersion7() }, CancellationToken.None);
+        Assert.Equal(CustomerErrors.NotFound, result.Error);
     }
 
     [Fact]
     public async Task Handle_CommitError_ReturnsCommitError()
     {
-        _unitOfWork.CommitAsync(Arg.Any<CancellationToken>()).Returns(Result.Failure(new Error("","", ErrorType.Unexpected)));
+        _unitOfWork.CommitAsync(Arg.Any<CancellationToken>()).Returns(Result.Failure(new Error("", "", ErrorType.Unexpected)));
 
-        var result = await _handler.Handle(Command() with{CustomerId = _customer.Id}, CancellationToken.None);
+        var result = await _handler.Handle(Command() with { CustomerId = _customer.Id }, CancellationToken.None);
 
         Assert.NotNull(result.Error);
         Assert.True(result.IsFailure);
@@ -75,7 +73,7 @@ public sealed class CreateVehicleCommandHandlerTests
 
     public CreateVehicleCommand Command()
     {
-        return new(Guid.NewGuid(), VehicleTestData.LicensePlate().Value,VehicleTestData.brand , VehicleTestData.model,
+        return new(Guid.NewGuid(), VehicleTestData.LicensePlate().Value, VehicleTestData.brand, VehicleTestData.model,
             VehicleTestData.VehicleYear().Value);
     }
 

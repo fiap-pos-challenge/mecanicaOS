@@ -89,6 +89,21 @@ public sealed class VehiclesApiTests(SqlServerFixture database) : ApiTestBase(da
         Assert.Equal("vehicle.invalidLicensePlate", error.GetProperty("code").GetString());
     }
 
+    [Theory]
+    [InlineData(null, "Uno", "vehicle.invalidBrand")]
+    [InlineData("Fiat", null, "vehicle.invalidModel")]
+    public async Task Create_MissingBrandOrModel_Returns400(string? brand, string? model, string code)
+    {
+        var admin = await ClientAsync(Role.Admin);
+        var customerId = await CreateCustomerAsync(admin);
+
+        using var response = await admin.PostAsJsonAsync("/api/admin/vehicles", new { plate = "BRA2E19", brand, model, year = 2026, customerId }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = Assert.Single((await ReadJsonAsync(response)).GetProperty("errors").EnumerateArray());
+        Assert.Equal(code, error.GetProperty("code").GetString());
+    }
+
     [Fact]
     public async Task Create_YearBeforeFirstAllowedYear_Returns400()
     {
@@ -124,7 +139,7 @@ public sealed class VehiclesApiTests(SqlServerFixture database) : ApiTestBase(da
     }
 
     [Fact]
-    public async Task Create_DuplicatedPlate_Returns409()
+    public async Task Create_DuplicatePlate_Returns409()
     {
         var admin = await ClientAsync(Role.Admin);
         var customerId = await CreateCustomerAsync(admin);

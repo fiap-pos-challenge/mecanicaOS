@@ -15,10 +15,12 @@ public class UpdateVehicleCommandValidatorTests
     [Theory]
     [InlineData("HB20", "", 2025, "vehicle.invalidModel")]
     [InlineData("", "Hyundai", 2025, "vehicle.invalidBrand")]
+    [InlineData("HB20", null, 2025, "vehicle.invalidModel")]
+    [InlineData(null, "Hyundai", 2025, "vehicle.invalidBrand")]
     [InlineData("HB20", "Hyundai", 1800, "vehicle.invalidYear")]
-    public void Validate_InvalidParams_ReturnsError(string brand, string model, int year, string code)
+    public void Validate_InvalidParams_ReturnsError(string? brand, string? model, int year, string code)
     {
-        var failure = Assert.Single(_validator.Validate(Command() with { Brand = brand, Model = model, Year = year }).Errors);
+        var failure = Assert.Single(_validator.Validate(Command() with { Brand = brand!, Model = model!, Year = year }).Errors);
         Assert.Equal(code, failure.ErrorCode);
     }
 

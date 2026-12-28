@@ -18,8 +18,8 @@ public static class VehicleRules
         rule.Cascade(CascadeMode.Stop).NotEmpty().WithError(VehicleErrors.InvalidYear).MustCreate(VehicleYear.Create);
 
     public static IRuleBuilderOptions<T, string> ValidBrand<T>(this IRuleBuilderInitial<T, string> rule) =>
-        rule.Must(brand => brand.Trim().Length > 0).WithError(VehicleErrors.InvalidBrand);
+        rule.Must(brand => !string.IsNullOrWhiteSpace(brand)).WithError(VehicleErrors.InvalidBrand);
 
     public static IRuleBuilderOptions<T, string> ValidModel<T>(this IRuleBuilderInitial<T, string> rule) =>
-        rule.Must(model => model.Trim().Length > 0).WithError(VehicleErrors.InvalidModel);
+        rule.Must(model => !string.IsNullOrWhiteSpace(model)).WithError(VehicleErrors.InvalidModel);
 }

@@ -31,7 +31,7 @@ public sealed class UpdateVehicleCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal("HB20", result.Value.Model);
         Assert.Equal("Hyundai", result.Value.Brand);
-        Assert.Equal(2025,  result.Value.Year);
+        Assert.Equal(2025, result.Value.Year);
         await _unitOfWork.Received(1).CommitAsync(Arg.Any<CancellationToken>());
     }
 
@@ -47,7 +47,7 @@ public sealed class UpdateVehicleCommandHandlerTests
     [Fact]
     public async Task Handle_InvalidData_ReturnsTheDomainErrorWithoutCommit()
     {
-        var result = await _handler.Handle(Command() with { Model = "Hyundai", Brand = "HB20", Year = 1800}, CancellationToken.None);
+        var result = await _handler.Handle(Command() with { Model = "Hyundai", Brand = "HB20", Year = 1800 }, CancellationToken.None);
 
         Assert.Equal(VehicleErrors.InvalidYear.Code, result.Error!.Code);
         await _unitOfWork.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());

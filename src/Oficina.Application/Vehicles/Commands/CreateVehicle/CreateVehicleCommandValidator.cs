@@ -5,7 +5,6 @@ namespace Oficina.Application.Vehicles.Commands.CreateVehicle;
 
 public sealed class CreateVehicleCommandValidator : AbstractValidator<CreateVehicleCommand>
 {
-
     public CreateVehicleCommandValidator()
     {
         RuleFor(command => command.Plate).ValidPlate();
@@ -13,5 +12,4 @@ public sealed class CreateVehicleCommandValidator : AbstractValidator<CreateVehi
         RuleFor(command => command.Model).ValidModel();
         RuleFor(command => command.Brand).ValidBrand();
     }
-
 }

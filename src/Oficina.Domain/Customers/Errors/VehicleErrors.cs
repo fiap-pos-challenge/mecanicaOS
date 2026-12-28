@@ -9,7 +9,7 @@ public static class VehicleErrors
         "Informe o cliente dono do veículo.",
         ErrorType.Validation);
 
-    public static readonly Error NotFound = new (
+    public static readonly Error NotFound = new(
         "vehicle.notFound",
         "Veículo não encontrado.",
         ErrorType.NotFound);
@@ -39,7 +39,7 @@ public static class VehicleErrors
         "Não é possível excluir o veículo porque ele possui ordem de serviço em aberto.",
         ErrorType.Conflict);
 
-    public static readonly Error DuplicatedLicensePlate = new(
+    public static readonly Error DuplicateLicensePlate = new(
         "vehicle.duplicatedLicensePlate",
         "Já existe um veículo cadastrado com essa placa no sistema.",
         ErrorType.Conflict);
